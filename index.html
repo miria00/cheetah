@@ -478,11 +478,6 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
     <figcaption>Speedup over the TPU-v3 baseline for EfficientNet, SD1.5 UNet, and LLM workloads. Vision workloads compare the baseline, static, and CHEETAH. LLMs add separate CHEETAH prefill and decode results. Red crosses mark where the static method is infeasible.</figcaption>
   </figure>
 
-  <figure class="wide">
-    <a href="assets/fig3_breakdown.png"><img src="assets/fig3_breakdown.png" alt="Four pie charts breaking down the decode gain for Llama-1 13B, Llama-1 65B, Llama-3 70B, and DeepSeek-V3 by component, such as tiling and on-chip bandwidth, off-chip DRAM bandwidth, memory capacity and residency, and placement." width="1800" height="647" loading="lazy"></a>
-    <figcaption>Performance breakdown of each CHEETAH component, relative to the TPU-v3 baseline. Improvements are cumulative increments of each workload's gain above the baseline. Since HW/SW acceleration is co-dependent, results cannot be separated at a boundary.</figcaption>
-  </figure>
-
   <details>
     <summary><span>How to read these numbers</span></summary>
     <div class="inner">
