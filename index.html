@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CHEETAH: Globally Optimized HW/SW Co-Design</title>
+<meta name="description" content="CHEETAH (NeurIPS 2026) co-designs inference accelerators by solving hardware and software decisions together in one master linear program, steered by an LLM Architect.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CHEETAH: Accelerating the Inference Era with AI-Driven, Globally Optimized HW/SW Co-Design">
+<meta property="og:description" content="One master linear program for hardware and software co-design. Up to 24.20x on LLM prefill and 17.93x on LLM decode over a modeled TPU-v3 baseline. NeurIPS 2026.">
+<meta property="og:url" content="https://miria00.github.io/cheetah/">
+<meta property="og:image" content="https://miria00.github.io/cheetah/assets/cheetah_logo.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #37352f;
+  --muted: rgba(55, 53, 47, 0.65);
+  --faint: rgba(55, 53, 47, 0.45);
+  --divider: rgba(55, 53, 47, 0.16);
+  --hover: rgba(55, 53, 47, 0.08);
+  --link-line: rgba(55, 53, 47, 0.4);
+  --gray-bg: #f1f1ef;
+  --orange-bg: #fbecdd;
+  --blue-bg: #e7f3f8;
+  --teal-bg: #e6f3f1;
+  --code-bg: #f7f6f3;
+  --code-fg: #37352f;
+  --inline-code: #eb5757;
+  --inline-code-bg: rgba(135, 131, 120, 0.15);
+  --table-head: #f7f6f3;
+  --figure-bg: #ffffff;
+  --accent: #2f6fd6;
+  --gold: #c9962b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #191919;
+    --fg: rgba(255, 255, 255, 0.81);
+    --muted: rgba(255, 255, 255, 0.55);
+    --faint: rgba(255, 255, 255, 0.4);
+    --divider: rgba(255, 255, 255, 0.13);
+    --hover: rgba(255, 255, 255, 0.06);
+    --link-line: rgba(255, 255, 255, 0.35);
+    --gray-bg: #252525;
+    --orange-bg: #38291e;
+    --blue-bg: #1c2a33;
+    --teal-bg: #1b2c2a;
+    --code-bg: #202020;
+    --code-fg: rgba(255, 255, 255, 0.81);
+    --inline-code: #ff7369;
+    --inline-code-bg: rgba(135, 131, 120, 0.2);
+    --table-head: #202020;
+    --figure-bg: #ffffff;
+    --accent: #6ea8ff;
+    --gold: #e3b553;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: auto;
+}
+img { max-width: 100%; height: auto; display: block; }
+
+/* top bar, as on a published Notion page */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+  background: var(--bg);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s;
+  font-size: 14px;
+}
+.topbar.scrolled { border-bottom-color: var(--divider); }
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--fg);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb:hover { background: var(--hover); }
+.crumb img { width: 20px; height: 20px; flex: none; }
+.toplinks { display: flex; gap: 2px; flex: none; }
+.toplinks a {
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.toplinks a:hover { background: var(--hover); }
+
+/* cover */
+.cover {
+  height: 30vh;
+  min-height: 170px;
+  max-height: 280px;
+  background:
+    radial-gradient(ellipse at 78% 120%, rgba(227, 181, 83, 0.35), transparent 55%),
+    radial-gradient(ellipse at 15% -20%, rgba(80, 150, 255, 0.45), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(120, 170, 255, 0.10) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.10) 0 1px, transparent 1px 44px),
+    linear-gradient(135deg, #071633 0%, #0c2a63 55%, #0a1f4a 100%);
+}
+
+/* page column */
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding-left: max(96px, env(safe-area-inset-left, 0px));
+  padding-right: max(96px, env(safe-area-inset-right, 0px));
+  padding-bottom: 30vh;
+}
+@media (max-width: 760px) {
+  .page {
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+}
+.page-icon {
+  width: 124px;
+  height: 124px;
+  margin-top: -62px;
+  position: relative;
+  border-radius: 50%;
+}
+.page-title {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 10px 0 6px;
+  padding: 3px 2px;
+  text-wrap: balance;
+}
+
+/* blocks */
+p { margin: 1px 0; padding: 3px 2px; }
+.gap { height: 12px; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 2px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: currentColor; }
+blockquote {
+  margin: 4px 0;
+  padding: 3px 2px 3px 14px;
+  border-left: 3px solid currentColor;
+  font-size: 1.2em;
+}
+h1, h2, h3 { font-weight: 600; line-height: 1.3; margin: 0; padding: 3px 2px; text-wrap: balance; }
+h1 { font-size: 1.875em; margin-top: 1.6em; margin-bottom: 4px; }
+h2 { font-size: 1.5em; margin-top: 1.4em; margin-bottom: 1px; }
+h3 { font-size: 1.25em; margin-top: 1em; margin-bottom: 1px; }
+h2 .anchor, h1 .anchor { opacity: 0; margin-left: 6px; text-decoration: none; color: var(--faint); font-weight: 400; }
+h1:hover .anchor, h2:hover .anchor { opacity: 1; }
+ul, ol { margin: 1px 0; padding-left: 1.7em; }
+li { padding: 3px 0 3px 2px; }
+li::marker { color: var(--fg); }
+strong { font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+code {
+  font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace;
+  font-size: 85%;
+  color: var(--inline-code);
+  background: var(--inline-code-bg);
+  border-radius: 4px;
+  padding: 0.2em 0.4em;
+}
+hr { border: 0; border-top: 1px solid var(--divider); margin: 14px 0; }
+
+/* link chips under the title */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 2px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--fg);
+  background: var(--bg);
+}
+.chip:hover { background: var(--hover); }
+
+/* callouts */
+.callout {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 16px 16px 16px 12px;
+  border-radius: 10px;
+  background: var(--gray-bg);
+}
+.callout .icon { font-size: 1.3em; line-height: 1.25; flex: none; width: 1.5em; text-align: center; }
+.callout .body { min-width: 0; }
+.callout .body p { padding: 0; margin: 0 0 6px; }
+.callout .body p:last-child { margin-bottom: 0; }
+.callout.orange { background: var(--orange-bg); }
+.callout.blue { background: var(--blue-bg); }
+.callout.teal { background: var(--teal-bg); }
+
+/* columns */
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; margin: 6px 0; }
+.columns > * { min-width: 0; }
+.columns.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 46px; }
+.stat { padding: 14px 16px; border-radius: 10px; background: var(--gray-bg); }
+.stat .num { font-size: 2em; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat .lbl { font-size: 14px; color: var(--muted); }
+
+/* figures */
+figure { margin: 10px 0 6px; }
+figure.wide { width: min(1040px, calc(100vw - 40px)); margin-left: 50%; transform: translateX(-50%); }
+figure.wide figcaption { max-width: 708px; margin: 0 auto; }
+figure a { text-decoration: none; display: block; }
+figure img { width: 100%; border-radius: 4px; background: var(--figure-bg); }
+figcaption { font-size: 14px; color: var(--muted); padding: 6px 2px; }
+
+/* toggles */
+details { margin: 1px 0; }
+details > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 3px 2px;
+  border-radius: 4px;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: "";
+  flex: none;
+  width: 0; height: 0;
+  margin: 0.45em 7px 0 4px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 8px solid currentColor;
+  transition: transform 0.15s;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+details > summary:hover { background: var(--hover); }
+details > .inner { padding-left: 26px; }
+
+/* simple table */
+.table-wrap { overflow-x: auto; margin: 6px 0; }
+table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+th, td { border: 1px solid var(--divider); padding: 7px 9px; text-align: left; vertical-align: top; }
+th { background: var(--table-head); font-weight: 600; }
+td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* code block */
+.codeblock { position: relative; margin: 6px 0; border-radius: 4px; background: var(--code-bg); }
+.codeblock .lang { position: absolute; top: 8px; left: 14px; font-size: 12px; color: var(--muted); }
+.codeblock button {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.codeblock button:hover { color: var(--fg); }
+.codeblock pre {
+  margin: 0;
+  padding: 34px 16px 28px 28px;
+  overflow-x: auto;
+  font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace;
+  font-size: 85%;
+  line-height: 1.5;
+  color: var(--code-fg);
+  tab-size: 2;
+}
+
+footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divider); font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <a class="crumb" href="#top"><img src="assets/favicon.png" alt="" width="20" height="20"><span>CHEETAH</span></a>
+  <nav class="toplinks">
+    <a href="https://openreview.net/forum?id=AjGASENFly">Paper</a>
+    <a href="#citation">Cite</a>
+    <a href="https://www.cvxgrp.org/ocs/">OCS</a>
+  </nav>
+</header>
+
+<div class="cover" role="presentation"></div>
+
+<main class="page" id="top">
+  <img class="page-icon" src="assets/cheetah_logo.png" alt="CHEETAH logo" width="124" height="124">
+  <div class="page-title">CHEETAH</div>
+
+  <blockquote>Accelerating the Inference Era with AI-Driven, Globally Optimized HW/SW Co-Design</blockquote>
+
+  <p>Miria Feng<sup>*</sup>, Fangzhao Zhang, Adrian Gamarra Lafuente, Mert Pilanci, Azalia Mirhoseini</p>
+  <p>Stanford University</p>
+  <p class="muted small"><sup>*</sup> Corresponding author</p>
+  <p>🗓️ NeurIPS 2026</p>
+
+  <div class="chips">
+    <a class="chip" href="https://openreview.net/forum?id=AjGASENFly">📄 Paper</a>
+    <a class="chip" href="https://neurips.cc/virtual/2026/poster/154818">🏛️ NeurIPS 2026 poster</a>
+    <a class="chip" href="#citation">📝 BibTeX</a>
+    <a class="chip" href="https://www.cvxgrp.org/ocs/">🧮 Solved with OCS</a>
+  </div>
+
+  <div class="gap"></div>
+
+  <div class="callout">
+    <div class="icon">⚡</div>
+    <div class="body">
+      <p><strong>In short.</strong> CHEETAH is a globally optimized, AI-driven framework for inference accelerator co-design.
+      It is the first to combine joint tiling and fusion, dynamic placement, rematerialization, and hardware decisions in a single linear program, and an LLM Architect outer loop steers that program using its Lagrangian sensitivity signals.
+      In under 6 hours, CHEETAH discovers Pareto-frontier designs across 12 workloads, reaching up to <strong>24.20×</strong> on LLM prefill and <strong>17.93×</strong> on LLM decode over a modeled TPU-v3 baseline.</p>
+    </div>
+  </div>
+
+  <h2 id="overview">Overview<a class="anchor" href="#overview">#</a></h2>
+  <p>AI inference demand is expected to grow by 10,000× over the next five years, and general-purpose accelerators leave much of the attainable efficiency unrealized.
+  Accelerators specialized to their workloads can recover it, but designing one means making many coupled decisions at once: datapath and memory sizing, per-operation tiling, which tensors stay resident on chip and when, what is fused, and what is recomputed rather than reloaded.</p>
+  <p><strong>CHEETAH</strong> (<strong>C</strong>o-designed <strong>H</strong>ardware <strong>E</strong>xploration via <strong>E</strong>fficient <strong>T</strong>hroughput and <strong>H</strong>ybrid-search) makes all of these decisions together, in one large-scale master linear program, with an LLM Architect that proposes where to search next.</p>
+
+  <figure>
+    <a href="assets/fig1_paradigm.jpg"><img src="assets/fig1_paradigm.jpg" alt="Diagram comparing the traditional sequential pipeline (Vizier proposes hardware, Timeloop tiles each operation, a fusion ILP pins tensors, about 5,000 trials) with CHEETAH (an LLM outer-loop orchestrator guiding one joint LP over software and hardware decisions, about 100 trials)." width="1800" height="1115" loading="lazy"></a>
+    <figcaption>Heuristics-based sequential design versus our unified optimization paradigm. (Left) Baseline methods make the problem tractable by decoupling the stages of HW/SW optimization, precluding cross-stage trade-offs. (Right) CHEETAH presents a unified master linear program that jointly optimizes tiling, placement, and more while learning from a causal ledger.</figcaption>
+  </figure>
+
+  <h2 id="why-hard">Why is co-design hard?<a class="anchor" href="#why-hard">#</a></h2>
+  <ul>
+    <li><strong>The space is astronomically large.</strong> Hardware and software choices jointly span more than <em>O</em>(10<sup>2300</sup>) configurations, far too many to enumerate, simulate, or write down as one explicit program.</li>
+    <li><strong>Every decision is coupled.</strong> Tiling, residency, fusion, recomputation, and chip sizing all compete for the same on-chip capacity and the same bandwidth.</li>
+    <li><strong>Local optima mislead.</strong> The fastest tile for one operation can take the on-chip memory a neighboring tensor needs to stay resident. That forces a DRAM round trip, and the whole schedule gets slower. A slightly slower tile would have produced the faster program, and only a joint view can see it.</li>
+    <li><strong>Decode multiplies the coupling.</strong> In DeepSeek-V3 with top-<em>k</em> routing, a batch of 32 touches about 163 of the 256 experts rather than 8, so provisioning, batching, and temporal residency must be chosen together.</li>
+    <li><strong>The optimization problem itself is extreme.</strong> For Llama-1 13B alone the LP has 10.1M columns and 18.3M rows (1.48 PB if stored dense), its optimal surface is massively degenerate, and its coefficients span 10<sup>−6</sup> to 10<sup>15</sup>. Standard first-order methods plateau, and off-the-shelf solvers return no usable certificate or do not converge.</li>
+  </ul>
+
+  <h2 id="paradigm">A new paradigm: one program, not a pipeline<a class="anchor" href="#paradigm">#</a></h2>
+  <p>Prior co-design flows make the problem tractable by splitting it into stages: fix a hardware configuration, map each operation in isolation, then optimize reuse and fusion on what remains.
+  Each stage commits before the global consequences of its choice are known, and the commitment is irreversible downstream.
+  The result is locally optimal but globally sub-optimal.</p>
+  <p>CHEETAH is not one more stage on that pipeline.
+  It unifies, in a single master LP, the decision spaces that prior hardware and software methods each cover only in part.</p>
+
+  <div class="columns two">
+    <div>
+      <h3>Sequential pipeline</h3>
+      <ul>
+        <li>Black-box hardware search proposes a chip</li>
+        <li>A mapper picks each operation's tiling in isolation</li>
+        <li>Fusion pins tensors statically, after tiling is fixed</li>
+        <li>About 5,000 black-box trials</li>
+        <li>Misses interactions between tiling, fusion, and hardware</li>
+      </ul>
+    </div>
+    <div>
+      <h3>CHEETAH</h3>
+      <ul>
+        <li>Hardware sizing is a decision variable in the same LP</li>
+        <li>Tiling is chosen jointly with time-indexed placement</li>
+        <li>Fusion and rematerialization are decided over time, not statically</li>
+        <li>About 100 trials, guided by an LLM Architect</li>
+        <li>Captures cross-stage trade-offs by construction</li>
+      </ul>
+    </div>
+  </div>
+
+  <details>
+    <summary><span>Two theorems behind the claim</span></summary>
+    <div class="inner">
+      <ul>
+        <li><strong>Containment.</strong> The staged tiling-then-fusion search of prior sequential pipelines embeds in CHEETAH's relaxation at the same objective. CHEETAH's formulation therefore subsumes those methods rather than resembling them.</li>
+        <li><strong>Deficiency.</strong> On every LLM workload, the sequential pipeline's schedules already reach the fixed-chip model ceiling exactly, so any remaining gain must come from the hardware, which is what CHEETAH co-designs.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h2 id="features">What CHEETAH does<a class="anchor" href="#features">#</a></h2>
+
+  <h3>1. One global formulation</h3>
+  <p>Time-indexed placement, rematerialization, tiling, and fusion live in one linear program, so cheap recompute can replace DRAM reloads, and skip connections and multi-fanout nodes are native.
+  Tiling and fusion are coupled through McCormick envelopes and resource epigraphs, over one capacity accounting for convolutions, GEMMs, attention, KV prefixes, expert weights, and skip connections.
+  Prefill and decode are the same program over different event sequences.</p>
+
+  <h3>2. Pareto-pruned optimal tiling</h3>
+  <p>Each operation offers a library of implementations and tilings, pruned to its Pareto frontier, and the LP selects among them jointly with placement and hardware, rather than accepting each operation's locally fastest tile.</p>
+
+  <h3>3. Hardware decisions with pre-RTL feasibility enforced</h3>
+  <p>Hardware sizing is part of the program, under area and power budgets, and every design must pass six architectural feasibility gates.</p>
+  <details>
+    <summary><span>The six feasibility gates</span></summary>
+    <div class="inner">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gate</th><th>Check</th><th>Threshold</th></tr></thead>
+          <tbody>
+            <tr><td>Pin count</td><td>HBM3-class signal pins at 0.8 GB/s/pin</td><td class="num">≤ 4,096</td></tr>
+            <tr><td>Reticle area</td><td>Linear area model at 7 nm</td><td class="num">≤ 600 mm²</td></tr>
+            <tr><td>Logic depth</td><td>MAC-tree combinational depth</td><td class="num">≤ 35 levels</td></tr>
+            <tr><td>NoC routing</td><td>n<sub>PEs</sub> · n<sub>banks</sub></td><td class="num">≤ 5 × 10⁶ cells</td></tr>
+            <tr><td>Power density</td><td>Dynamic power / die area</td><td class="num">≤ 2.0 W/mm²</td></tr>
+            <tr><td>SRAM macros</td><td>64 KiB banks, aspect ratio 1:4 to 4:1</td><td class="num">≤ 4,096 banks</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <h3>4. Certified optimization at scale</h3>
+  <p>CHEETAH solves the master LP by branch and bound over whole-program branches, and certifies a lower bound for each branch by exact checks over the original domain.
+  The smallest branch bound and the best feasible cost bracket the optimum.
+  For example, the 1,557-branch DeepSeek-V3 master LP closes to a certified <strong>0.07%</strong> gap.
+  Integral recovery and analytical replay then turn the relaxation into a chip and a schedule, which are validated separately from the bound.</p>
+
+  <div class="callout blue">
+    <div class="icon">🧮</div>
+    <div class="body">
+      <p><strong>Built with OCS.</strong> The master LP is solved with a specialized variant of <a href="https://www.cvxgrp.org/ocs/">OCS</a>, the Operator-native Convex Solver, our in-house solver for extremely ill-conditioned, large-scale problems.</p>
+    </div>
+  </div>
+
+  <h3>5. An LLM Architect in the outer loop</h3>
+  <p>The Architect reads the LP's Lagrangian duals and a causal ledger of past trials, and proposes hardware and software changes and the neighborhoods to search next, in place of brute-force hardware search.
+  Deterministic checks admit its proposals, and the LLM itself supplies no certificate: the physical constraints that must never be violated live in the mathematical formulation, not in the LLM.
+  Against full-space Vizier, the Architect cuts the mean rate of invalid trials from 24.5% to 5.9%.</p>
+
+  <h2 id="results">Results<a class="anchor" href="#results">#</a></h2>
+  <p>CHEETAH co-designs a chip and a schedule for each of 12 workloads: EfficientNet-B1 to B7, the Stable Diffusion 1.5 UNet, Llama-1 13B and 65B, Llama-3 70B, and the mixture-of-experts DeepSeek-V3.</p>
+
+  <div class="columns">
+    <div class="stat"><div class="num">24.20×</div><div class="lbl">LLM prefill (Llama-1 13B)</div></div>
+    <div class="stat"><div class="num">17.93×</div><div class="lbl">LLM decode (Llama-3 70B)</div></div>
+    <div class="stat"><div class="num">11.85×</div><div class="lbl">Vision (EfficientNet-B1)</div></div>
+  </div>
+  <p class="muted small">Peak speedups over the modeled TPU-v3 baseline.</p>
+
+  <figure class="wide">
+    <a href="assets/fig2_speedup.png"><img src="assets/fig2_speedup.png" alt="Bar chart of speedup over the TPU-v3 baseline for 12 workloads. EfficientNet-B1 to B7 reach 6.7x to 11.8x, SD1.5 UNet 2.2x. Llama-1 13B reaches 24.2x prefill and 11.1x decode, Llama-1 65B 14.4x and 14.0x, Llama-3 70B 20.3x and 17.9x, DeepSeek-V3 10.3x and 7.8x." width="2200" height="753" loading="lazy"></a>
+    <figcaption>Speedup over the TPU-v3 baseline for EfficientNet, SD1.5 UNet, and LLM workloads. Vision workloads compare the baseline, static, and CHEETAH. LLMs add separate CHEETAH prefill and decode results. Red crosses mark where the static method is infeasible.</figcaption>
+  </figure>
+
+  <figure class="wide">
+    <a href="assets/fig3_breakdown.png"><img src="assets/fig3_breakdown.png" alt="Four pie charts breaking down the decode gain for Llama-1 13B, Llama-1 65B, Llama-3 70B, and DeepSeek-V3 by component, such as tiling and on-chip bandwidth, off-chip DRAM bandwidth, memory capacity and residency, and placement." width="1800" height="647" loading="lazy"></a>
+    <figcaption>Performance breakdown of each CHEETAH component, relative to the TPU-v3 baseline. Improvements are cumulative increments of each workload's gain above the baseline. Since HW/SW acceleration is co-dependent, results cannot be separated at a boundary.</figcaption>
+  </figure>
+
+  <details>
+    <summary><span>How to read these numbers</span></summary>
+    <div class="inner">
+      <ul>
+        <li>Speedups come from analytical cost models, consistent with prior work, and are supported by RTL and synthesis evidence. The RTL validates the mechanisms, not a fabricated chip.</li>
+        <li>The certificate is relative to the declared implementation library and cost model. Broad global discrete optimality remains open.</li>
+        <li>The feasibility gates are modeling checks, not timing or packaging sign-off.</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="gap"></div>
+
+  <div class="callout orange">
+    <div class="icon">👉</div>
+    <div class="body">
+      <p><strong>Takeaway:</strong> inference accelerators do not have to be designed one stage at a time. Hardware and software can be optimized together in one program with a certified bound, at the scale of real LLMs, with an LLM steering the search and the formulation enforcing physical feasibility.</p>
+    </div>
+  </div>
+
+  <h1 id="citation">Citation<a class="anchor" href="#citation">#</a></h1>
+  <p>If you find CHEETAH useful, please consider citing it:</p>
+  <div class="codeblock">
+    <span class="lang">BibTeX</span>
+    <button type="button" id="copy-bib">Copy</button>
+<pre id="bibtex">@inproceedings{feng2026accelerating,
+  title={Accelerating the Inference Era with {AI}-Driven, Globally Optimized {HW}/{SW} Co-Design},
+  author={Miria Feng and Fangzhao Zhang and Adrian Gamarra Lafuente and Mert Pilanci and Azalia Mirhoseini},
+  booktitle={The Fortieth Annual Conference on Neural Information Processing Systems},
+  year={2026},
+  url={https://openreview.net/forum?id=AjGASENFly}
+}</pre>
+  </div>
+
+  <h1 id="contact">Get in touch<a class="anchor" href="#contact">#</a></h1>
+  <div class="callout teal">
+    <div class="icon">👋</div>
+    <div class="body">
+      <p>Questions and collaborations are welcome.</p>
+      <p>Contact: Miria Feng, <a href="mailto:miria00@stanford.edu">miria00@stanford.edu</a></p>
+      <p>Solver: <a href="https://www.cvxgrp.org/ocs/">OCS documentation</a> and <a href="https://github.com/cvxgrp/ocs">code</a></p>
+    </div>
+  </div>
+
+  <footer>
+    CHEETAH · NeurIPS 2026 · Stanford University
+  </footer>
+</main>
+
+<script>
+(function () {
+  var bar = document.getElementById('topbar');
+  function onScroll() { bar.classList.toggle('scrolled', window.scrollY > 4); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  var btn = document.getElementById('copy-bib');
+  var pre = document.getElementById('bibtex');
+  function selectText() {
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  btn.addEventListener('click', function () {
+    var text = pre.textContent;
+    function done(label) {
+      btn.textContent = label;
+      setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { selectText(); done('Selected'); });
+    } else {
+      selectText();
+      done('Selected');
+    }
+  });
+})();
+</script>
+</body>
+</html>
