@@ -371,7 +371,7 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
     <li><strong>The optimization problem itself is extreme.</strong> For Llama-1 13B alone the LP has 10.1M columns and 18.3M rows (1.48 PB if stored dense), its optimal surface is massively degenerate, and its coefficients span 10<sup>−6</sup> to 10<sup>15</sup>. Standard first-order methods plateau, and off-the-shelf solvers return no usable certificate or do not converge.</li>
   </ul>
 
-  <h2 id="paradigm">A new paradigm: one program, not a pipeline<a class="anchor" href="#paradigm">#</a></h2>
+  <h2 id="paradigm">A new paradigm: one joint program, not a sequential pipeline<a class="anchor" href="#paradigm">#</a></h2>
   <p>Prior co-design flows make the problem tractable by splitting it into stages: fix a hardware configuration, map each operation in isolation, then optimize reuse and fusion on what remains.
   Each stage commits before the global consequences of its choice are known, and the commitment is irreversible downstream.
   The result is locally optimal but globally sub-optimal.</p>
