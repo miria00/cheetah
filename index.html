@@ -33,6 +33,7 @@
   --figure-bg: #ffffff;
   --accent: #2f6fd6;
   --gold: #c9962b;
+  --ocs-ring: #0f1729;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -55,6 +56,7 @@
     --figure-bg: #ffffff;
     --accent: #6ea8ff;
     --gold: #e3b553;
+    --ocs-ring: #e2e8f0;
     color-scheme: dark;
   }
 }
@@ -206,6 +208,10 @@ hr { border: 0; border-top: 1px solid var(--divider); margin: 14px 0; }
   background: var(--bg);
 }
 .chip:hover { background: var(--hover); }
+.ocs-mark { width: 16px; height: 16px; flex: none; display: block; }
+.ocs-mark .ring { fill: var(--ocs-ring); }
+.ocs-mark .dot { fill: #1d4bd7; }
+.callout .icon .ocs-mark { width: 1.15em; height: 1.15em; margin: 0.1em auto 0; }
 
 /* callouts */
 .callout {
@@ -332,7 +338,7 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
     <a class="chip" href="https://openreview.net/forum?id=AjGASENFly">📄 Paper</a>
     <a class="chip" href="https://neurips.cc/virtual/2026/poster/154818">🏛️ NeurIPS 2026 poster</a>
     <a class="chip" href="#citation">📝 BibTeX</a>
-    <a class="chip" href="https://www.cvxgrp.org/ocs/">🧮 Solved with OCS</a>
+    <a class="chip" href="https://www.cvxgrp.org/ocs/"><svg class="ocs-mark" viewBox="76.7 76.8 1893.4 1893.4" aria-hidden="true"><path class="ring" d="M867.01,126.72A910.30,910.30 0 0 0 867.01,1920.24L867.01,1644.29A640.22,640.22 0 0 1 867.01,402.67ZM1180.02,126.74A910.30,910.30 0 0 1 1180.02,1920.22L1180.02,1644.26A640.22,640.22 0 0 0 1180.02,402.70Z"/><circle class="dot" cx="1023.45" cy="1023.48" r="285.69"/></svg>Solved with OCS</a>
   </div>
 
   <div class="gap"></div>
@@ -340,7 +346,7 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
   <div class="callout">
     <div class="icon">⚡</div>
     <div class="body">
-      <p><strong>In short.</strong> CHEETAH is a globally optimized, AI-driven framework for inference accelerator co-design.
+      <p><strong>TLDR.</strong> CHEETAH is a globally optimized, AI-driven framework for inference accelerator co-design.
       It is the first to combine joint tiling and fusion, dynamic placement, rematerialization, and hardware decisions in a single linear program, and an LLM Architect outer loop steers that program using its Lagrangian sensitivity signals.
       In under 6 hours, CHEETAH discovers Pareto-frontier designs across 12 workloads, reaching up to <strong>24.20×</strong> on LLM prefill and <strong>17.93×</strong> on LLM decode over a modeled TPU-v3 baseline.</p>
     </div>
@@ -443,7 +449,7 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
   Integral recovery and analytical replay then turn the relaxation into a chip and a schedule, which are validated separately from the bound.</p>
 
   <div class="callout blue">
-    <div class="icon">🧮</div>
+    <div class="icon"><svg class="ocs-mark" viewBox="76.7 76.8 1893.4 1893.4" aria-hidden="true"><path class="ring" d="M867.01,126.72A910.30,910.30 0 0 0 867.01,1920.24L867.01,1644.29A640.22,640.22 0 0 1 867.01,402.67ZM1180.02,126.74A910.30,910.30 0 0 1 1180.02,1920.22L1180.02,1644.26A640.22,640.22 0 0 0 1180.02,402.70Z"/><circle class="dot" cx="1023.45" cy="1023.48" r="285.69"/></svg></div>
     <div class="body">
       <p><strong>Built with OCS.</strong> The master LP is solved with a specialized variant of <a href="https://www.cvxgrp.org/ocs/">OCS</a>, the Operator-native Convex Solver, our in-house solver for extremely ill-conditioned, large-scale problems.</p>
     </div>
