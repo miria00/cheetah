@@ -123,12 +123,7 @@ img { max-width: 100%; height: auto; display: block; }
   height: 30vh;
   min-height: 170px;
   max-height: 280px;
-  background:
-    radial-gradient(ellipse at 78% 120%, rgba(227, 181, 83, 0.35), transparent 55%),
-    radial-gradient(ellipse at 15% -20%, rgba(80, 150, 255, 0.45), transparent 60%),
-    repeating-linear-gradient(90deg, rgba(120, 170, 255, 0.10) 0 1px, transparent 1px 44px),
-    repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.10) 0 1px, transparent 1px 44px),
-    linear-gradient(135deg, #071633 0%, #0c2a63 55%, #0a1f4a 100%);
+  background: #060608 url("assets/cover.jpg") 50% 47% / cover no-repeat;
 }
 
 /* page column */
@@ -238,7 +233,7 @@ hr { border: 0; border-top: 1px solid var(--divider); margin: 14px 0; }
 .columns > * { min-width: 0; }
 .columns.two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 46px; }
 .stat { padding: 14px 16px; border-radius: 10px; background: var(--gray-bg); }
-.stat .num { font-size: 2em; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat .num { font-size: 1.75em; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat .lbl { font-size: 14px; color: var(--muted); }
 
 /* figures */
@@ -371,7 +366,7 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
     <li><strong>Every decision is coupled.</strong> Tiling, residency, fusion, recomputation, and chip sizing all compete for the same on-chip capacity and the same bandwidth.</li>
     <li><strong>Local optima mislead.</strong> The fastest tile for one operation can take the on-chip memory a neighboring tensor needs to stay resident. That forces a DRAM round trip, and the whole schedule gets slower. A slightly slower tile would have produced the faster program, and only a joint view can see it.</li>
     <li><strong>Decode multiplies the coupling.</strong> In DeepSeek-V3 with top-<em>k</em> routing, a batch of 32 touches about 163 of the 256 experts rather than 8, so provisioning, batching, and temporal residency must be chosen together.</li>
-    <li><strong>The optimization problem itself is extreme.</strong> For Llama-1 13B alone the LP has 10.1M columns and 18.3M rows (1.48 PB if stored dense), its optimal surface is massively degenerate, and its coefficients span 10<sup>−6</sup> to 10<sup>15</sup>. Standard first-order methods plateau, and off-the-shelf solvers return no usable certificate or do not converge.</li>
+    <li><strong>The optimization problem itself is extreme.</strong> For Llama-1 13B alone the root LP has 10.1M columns and 18.3M rows (1.48 PB if stored dense), full execution adds 520M rows, its optimal surface is massively degenerate, and its coefficients span 10<sup>−6</sup> to 10<sup>15</sup>. Standard first-order methods plateau, and off-the-shelf solvers return no usable certificate or do not converge.</li>
   </ul>
 
   <h2 id="paradigm">A new paradigm: one joint program, not a sequential pipeline<a class="anchor" href="#paradigm">#</a></h2>
@@ -451,6 +446,11 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
   For example, the 1,557-branch DeepSeek-V3 master LP closes to a certified <strong>0.07%</strong> gap.
   Integral recovery and analytical replay then turn the relaxation into a chip and a schedule, which are validated separately from the bound.</p>
 
+  <figure>
+    <img src="assets/cheetah_ocs_solve.gif" alt="Schematic animation of CHEETAH and OCS solving the DeepSeek-V3 master LP: the master LP splits into whole-program branches, OCS solves the branch LPs, each solve returns a lower bound checked against every original row, branches that cannot improve are pruned, and the bounds close to a certified 0.07% gap after 1,557 branches with 462 pruned." width="1280" height="720" loading="lazy">
+    <figcaption>Schematic of the certified solve of the DeepSeek-V3 master LP. Each of the 1,557 branches receives a certified lower bound, 462 branches are pruned and none are unresolved, and the bounds bracket the continuous master LP optimum within 0.07%.</figcaption>
+  </figure>
+
   <div class="callout blue">
     <div class="icon"><svg class="ocs-mark" viewBox="76.7 76.8 1893.4 1893.4" aria-hidden="true"><path class="ring" d="M867.01,126.72A910.30,910.30 0 0 0 867.01,1920.24L867.01,1644.29A640.22,640.22 0 0 1 867.01,402.67ZM1180.02,126.74A910.30,910.30 0 0 1 1180.02,1920.22L1180.02,1644.26A640.22,640.22 0 0 0 1180.02,402.70Z"/><circle class="dot" cx="1023.45" cy="1023.48" r="285.69"/></svg></div>
     <div class="body">
@@ -466,12 +466,15 @@ footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--divide
   <h2 id="results">Results<a class="anchor" href="#results">#</a></h2>
   <p>CHEETAH co-designs a chip and a schedule for each of 12 workloads: EfficientNet-B1 to B7, the Stable Diffusion 1.5 UNet, Llama-1 13B and 65B, Llama-3 70B, and the mixture-of-experts DeepSeek-V3.</p>
 
+  <p>Each workload is one master LP, and these programs are enormous.</p>
+
   <div class="columns">
-    <div class="stat"><div class="num">24.20×</div><div class="lbl">LLM prefill (Llama-1 13B)</div></div>
-    <div class="stat"><div class="num">17.93×</div><div class="lbl">LLM decode (Llama-3 70B)</div></div>
-    <div class="stat"><div class="num">11.85×</div><div class="lbl">Vision (EfficientNet-B1)</div></div>
+    <div class="stat"><div class="num">538M × 10.1M</div><div class="lbl">rows × columns: the Llama-1 13B LP with full execution, over 10<sup>2300</sup> branches</div></div>
+    <div class="stat"><div class="num">43.5 PB</div><div class="lbl">to store densely, about the HBM of 300,000 H200 GPUs</div></div>
+    <div class="stat"><div class="num">10<sup>21</sup></div><div class="lbl">coefficient range (10<sup>−6</sup> to 10<sup>15</sup>). Standard first-order methods plateau at a 0.999 primal violation.</div></div>
   </div>
-  <p class="muted small">Peak speedups over the modeled TPU-v3 baseline.</p>
+
+  <p>Across the 12 workloads, co-designed chips reach up to 24.20× on LLM prefill, 17.93× on LLM decode, and 11.85× on vision over the modeled TPU-v3 baseline.</p>
 
   <figure class="wide">
     <a href="assets/fig2_speedup.png"><img src="assets/fig2_speedup.png" alt="Bar chart of speedup over the TPU-v3 baseline for 12 workloads. EfficientNet-B1 to B7 reach 6.7x to 11.8x, SD1.5 UNet 2.2x. Llama-1 13B reaches 24.2x prefill and 11.1x decode, Llama-1 65B 14.4x and 14.0x, Llama-3 70B 20.3x and 17.9x, DeepSeek-V3 10.3x and 7.8x." width="2200" height="753" loading="lazy"></a>
